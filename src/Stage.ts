@@ -673,7 +673,11 @@ export class Stage extends Container<Layer> {
       let fireDblClick = false;
       if (
         Konva['_' + eventType + 'InDblClickWindow'] &&
-        Konva['_' + eventType + 'InDblClickWindowId'] === pointerId
+        // detecting double tap is not reliable on some touch devices
+        // (e.g. Safari iOS) because the touch pointer id can change
+        // between taps, so for touch we don't require the id to match
+        (eventType === 'touch' ||
+          Konva['_' + eventType + 'InDblClickWindowId'] === pointerId)
       ) {
         fireDblClick = true;
         clearTimeout(this[eventType + 'DblTimeout']);
