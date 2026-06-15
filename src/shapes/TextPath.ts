@@ -98,7 +98,7 @@ export class TextPath extends Shape<TextPathConfig> {
 
     // update text data for certain attr changes
     this.on(
-      'textChange.konva alignChange.konva letterSpacingChange.konva kerningFuncChange.konva fontSizeChange.konva',
+      'textChange.konva alignChange.konva letterSpacingChange.konva kerningFuncChange.konva fontSizeChange.konva fontFamilyChange.konva fontStyleChange.konva fontVariantChange.konva',
       this._setTextData
     );
 
@@ -553,7 +553,7 @@ TextPath.prototype._strokeFunc = _strokeFunc;
 TextPath.prototype._fillFuncHit = _fillFunc;
 TextPath.prototype._strokeFuncHit = _strokeFunc;
 TextPath.prototype.className = 'TextPath';
-TextPath.prototype._attrsAffectingSize = ['text', 'fontSize', 'data'];
+TextPath.prototype._attrsAffectingSize = ['text', 'fontSize', 'fontFamily', 'fontStyle', 'fontVariant', 'data'];
 _registerNode(TextPath);
 
 /**

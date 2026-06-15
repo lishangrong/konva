@@ -537,6 +537,13 @@ export class Stage extends Container<Layer> {
       // probably we are staring a click
       Konva['_' + eventType + 'ListenClick'] = true;
 
+      // prevent Safari from consuming the second tap for zoom gesture
+      // this ensures dbltap events work correctly on Safari
+      const isTouch = evt.type.indexOf('touch') >= 0;
+      if (isTouch && Konva['_' + eventType + 'InDblClickWindow'] && evt.cancelable) {
+        evt.preventDefault();
+      }
+
       // no shape detected? do nothing
       const hasShape = shape && shape.isListening();
       if (!hasShape) {
@@ -558,7 +565,6 @@ export class Stage extends Container<Layer> {
 
       // TODO: test in iframe
       // only call preventDefault if the shape is listening for events
-      const isTouch = evt.type.indexOf('touch') >= 0;
       if (shape.preventDefault() && evt.cancelable && isTouch) {
         evt.preventDefault();
       }
@@ -739,8 +745,8 @@ export class Stage extends Container<Layer> {
 
     Konva['_' + eventType + 'ListenClick'] = false;
 
-    // always call preventDefault for desktop events because some browsers
-    // try to drag and drop the canvas element
+    // always call preventDefault for events because some browsers
+    // try to drag and drop the canvas element or trigger zoom gestures
     if (evt.cancelable) {
       evt.preventDefault();
     }

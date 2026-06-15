@@ -153,7 +153,7 @@ function checkDefaultFill(config) {
  * });
  */
 export class Text extends Shape<TextConfig> {
-  textArr: Array<{ text: string; width: number }>;
+  textArr: Array<{ text: string; width: number; isLastLineOfParagraph?: boolean }>;
   _partialText: string;
   _partialTextX = 0;
   _partialTextY = 0;
@@ -219,7 +219,7 @@ export class Text extends Shape<TextConfig> {
       var obj = textArr[n],
         text = obj.text,
         width = obj.width,
-        lastLine = n !== textArrLen - 1,
+        isNotLastLineOfParagraph = !obj.isLastLineOfParagraph,
         spacesNumber,
         oneWord,
         lineWidth;
@@ -243,7 +243,7 @@ export class Text extends Shape<TextConfig> {
         spacesNumber = text.split(' ').length - 1;
         oneWord = spacesNumber === 0;
         lineWidth =
-          align === JUSTIFY && lastLine && !oneWord
+          align === JUSTIFY && isNotLastLineOfParagraph && !oneWord
             ? totalWidth - padding * 2
             : width;
         context.lineTo(
@@ -265,7 +265,7 @@ export class Text extends Shape<TextConfig> {
         spacesNumber = text.split(' ').length - 1;
         oneWord = spacesNumber === 0;
         lineWidth =
-          align === JUSTIFY && lastLine && !oneWord
+          align === JUSTIFY && isNotLastLineOfParagraph && !oneWord
             ? totalWidth - padding * 2
             : width;
         context.lineTo(
@@ -283,8 +283,8 @@ export class Text extends Shape<TextConfig> {
         var array = stringToArray(text);
         for (var li = 0; li < array.length; li++) {
           var letter = array[li];
-          // skip justify for the last line
-          if (letter === ' ' && n !== textArrLen - 1 && align === JUSTIFY) {
+          // skip justify for the last line of a paragraph
+          if (letter === ' ' && isNotLastLineOfParagraph && align === JUSTIFY) {
             lineTranslateX += (totalWidth - padding * 2 - width) / spacesNumber;
             // context.translate(
             //   Math.floor((totalWidth - padding * 2 - width) / spacesNumber),
@@ -538,6 +538,10 @@ export class Text extends Shape<TextConfig> {
         this._addTextLine(line);
         currentHeightPx += lineHeightPx;
         textWidth = Math.max(textWidth, lineWidth);
+      }
+      // mark the last line of this paragraph
+      if (this.textArr.length > 0) {
+        this.textArr[this.textArr.length - 1].isLastLineOfParagraph = true;
       }
       // if element height is fixed, abort if adding one more line would overflow
       if (fixedHeight && currentHeightPx + lineHeightPx > maxHeightPx) {

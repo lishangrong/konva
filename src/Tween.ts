@@ -9,6 +9,8 @@ var blacklist = {
     duration: 1,
     easing: 1,
     onFinish: 1,
+    onUpdate: 1,
+    onReset: 1,
     yoyo: 1,
   },
   PAUSED = 1,
@@ -152,6 +154,7 @@ class TweenEngine {
 export interface TweenConfig extends NodeConfig {
   onFinish?: Function;
   onUpdate?: Function;
+  onReset?: Function;
   duration?: number;
   node: Node;
 }
@@ -556,15 +559,22 @@ export class Tween {
  */
 Node.prototype.to = function (params) {
   var onFinish = params.onFinish;
+  var onUpdate = params.onUpdate;
   params.node = this;
   params.onFinish = function () {
     this.destroy();
     if (onFinish) {
-      onFinish();
+      onFinish.call(this);
     }
   };
+  if (onUpdate) {
+    params.onUpdate = function () {
+      onUpdate.call(this);
+    };
+  }
   var tween = new Tween(params as any);
   tween.play();
+  return tween;
 };
 
 /*

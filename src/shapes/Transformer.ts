@@ -240,6 +240,7 @@ export class Transformer extends Group {
   sin: number;
   cos: number;
   _cursorChange: boolean;
+  _anchorCache: { [key: string]: Node } = {};
 
   constructor(config?: TransformerConfig) {
     // call super constructor
@@ -447,40 +448,36 @@ export class Transformer extends Group {
       };
     }
 
-    const totalPoints = [];
-    this.nodes().map((node) => {
+    const tr = new Transform();
+    tr.rotate(-Konva.getAngle(this.rotation()));
+
+    var minX: number, minY: number, maxX: number, maxY: number;
+
+    this.nodes().forEach((node) => {
       const box = node.getClientRect({
         skipTransform: true,
         skipShadow: true,
         skipStroke: this.ignoreStroke(),
       });
-      var points = [
+      const points = [
         { x: box.x, y: box.y },
         { x: box.x + box.width, y: box.y },
         { x: box.x + box.width, y: box.y + box.height },
         { x: box.x, y: box.y + box.height },
       ];
-      var trans = node.getAbsoluteTransform();
+      const trans = node.getAbsoluteTransform();
       points.forEach(function (point) {
-        var transformed = trans.point(point);
-        totalPoints.push(transformed);
+        const absPoint = trans.point(point);
+        const rotated = tr.point(absPoint);
+        if (minX === undefined) {
+          minX = maxX = rotated.x;
+          minY = maxY = rotated.y;
+        }
+        minX = Math.min(minX, rotated.x);
+        minY = Math.min(minY, rotated.y);
+        maxX = Math.max(maxX, rotated.x);
+        maxY = Math.max(maxY, rotated.y);
       });
-    });
-
-    const tr = new Transform();
-    tr.rotate(-Konva.getAngle(this.rotation()));
-
-    var minX: number, minY: number, maxX: number, maxY: number;
-    totalPoints.forEach(function (point) {
-      var transformed = tr.point(point);
-      if (minX === undefined) {
-        minX = maxX = transformed.x;
-        minY = maxY = transformed.y;
-      }
-      minX = Math.min(minX, transformed.x);
-      minY = Math.min(minY, transformed.y);
-      maxX = Math.max(maxX, transformed.x);
-      maxY = Math.max(maxY, transformed.y);
     });
 
     tr.invert();
@@ -563,6 +560,7 @@ export class Transformer extends Group {
       this._cursorChange = false;
     });
     this.add(anchor);
+    this._anchorCache[name] = anchor;
   }
   _createBack() {
     var back = new Shape({
@@ -606,6 +604,7 @@ export class Transformer extends Group {
       },
     });
     this.add(back);
+    this._anchorCache['back'] = back;
     this._proxyDrag(back);
     // do not bubble drag from the back shape
     // because we already "drag" whole transformer
@@ -1081,7 +1080,7 @@ export class Transformer extends Group {
   }
 
   _batchChangeChild(selector: string, attrs: any) {
-    const anchor = this.findOne(selector);
+    const anchor = this._anchorCache[selector.replace('.', '')] || this.findOne(selector);
     anchor.setAttrs(attrs);
   }
 
@@ -1096,18 +1095,27 @@ export class Transformer extends Group {
     var padding = this.padding();
 
     var anchorSize = this.anchorSize();
-    this.find('._anchor').forEach((node) => {
-      node.setAttrs({
-        width: anchorSize,
-        height: anchorSize,
-        offsetX: anchorSize / 2,
-        offsetY: anchorSize / 2,
-        stroke: this.anchorStroke(),
-        strokeWidth: this.anchorStrokeWidth(),
-        fill: this.anchorFill(),
-        cornerRadius: this.anchorCornerRadius(),
-      });
+    var anchorAttrs = {
+      width: anchorSize,
+      height: anchorSize,
+      offsetX: anchorSize / 2,
+      offsetY: anchorSize / 2,
+      stroke: this.anchorStroke(),
+      strokeWidth: this.anchorStrokeWidth(),
+      fill: this.anchorFill(),
+      cornerRadius: this.anchorCornerRadius(),
+    };
+    ANCHORS_NAMES.forEach((name) => {
+      const anchor = this._anchorCache[name];
+      if (anchor) {
+        anchor.setAttrs(anchorAttrs);
+      }
     });
+    // also update rotater anchor
+    const rotaterAnchor = this._anchorCache['rotater'];
+    if (rotaterAnchor) {
+      rotaterAnchor.setAttrs(anchorAttrs);
+    }
 
     this._batchChangeChild('.top-left', {
       x: 0,

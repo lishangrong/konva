@@ -1882,6 +1882,10 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
       }),
       context = canvas.getContext();
 
+    if (config.imageSmoothingEnabled !== undefined) {
+      context.setAttr('imageSmoothingEnabled', config.imageSmoothingEnabled);
+    }
+
     context.save();
 
     if (x || y) {
@@ -1907,6 +1911,7 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
    * You can use that property to increase quality of the image, for example for super hight quality exports
    * or usage on retina (or similar) displays. pixelRatio will be used to multiply the size of exported image.
    * If you export to 500x500 size with pixelRatio = 2, then produced image will have size 1000x1000.
+   * @param {Boolean} [config.imageSmoothingEnabled] set this to false to disable image smoothing. Default is true.
    * @example
    * var canvas = node.toCanvas();
    */
@@ -1933,6 +1938,7 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
    * You can use that property to increase quality of the image, for example for super hight quality exports
    * or usage on retina (or similar) displays. pixelRatio will be used to multiply the size of exported image.
    * If you export to 500x500 size with pixelRatio = 2, then produced image will have size 1000x1000.
+   * @param {Boolean} [config.imageSmoothingEnabled] set this to false to disable image smoothing. Default is true.
    * @returns {String}
    */
   toDataURL(config?: {
@@ -1943,6 +1949,7 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
     pixelRatio?: number;
     mimeType?: string;
     quality?: number;
+    imageSmoothingEnabled?: boolean;
     callback?: (str: string) => void;
   }) {
     config = config || {};
@@ -1975,6 +1982,7 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
    * You can use that property to increase quality of the image, for example for super hight quality exports
    * or usage on retina (or similar) displays. pixelRatio will be used to multiply the size of exported image.
    * If you export to 500x500 size with pixelRatio = 2, then produced image will have size 1000x1000.
+   * @param {Boolean} [config.imageSmoothingEnabled] set this to false to disable image smoothing. Default is true.
    * @example
    * var image = node.toImage({
    *   callback(img) {
@@ -1990,6 +1998,7 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
     pixelRatio?: number;
     mimeType?: string;
     quality?: number;
+    imageSmoothingEnabled?: boolean;
     callback?: (img: HTMLImageElement) => void;
   }) {
     if (!config || !config.callback) {
@@ -2543,7 +2552,7 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
   skewX: GetSet<number, this>;
   skewY: GetSet<number, this>;
 
-  to: (params: AnimTo) => void;
+  to: (params: AnimTo) => import('./Tween').Tween;
 
   transformsEnabled: GetSet<string, this>;
 
@@ -2613,7 +2622,10 @@ export abstract class Node<Config extends NodeConfig = NodeConfig> {
 interface AnimTo extends NodeConfig {
   onFinish?: Function;
   onUpdate?: Function;
+  onReset?: Function;
   duration?: number;
+  easing?: Function;
+  yoyo?: boolean;
 }
 
 Node.prototype.nodeType = 'Node';
